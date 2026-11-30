@@ -110,6 +110,8 @@ and available SUN Programs.
 All four robots have registrations for these tasks. The generated-cabinet
 walkthrough uses Panda.
 
+The Wework bench has a [live camera and point-cloud dashboard](docs/WEWORK_DP3_DEPLOYMENT.md) with a Franka-base workspace crop, simulation spawn overlay, and manual Home control.
+
 ## Citation
 
 ```bibtex

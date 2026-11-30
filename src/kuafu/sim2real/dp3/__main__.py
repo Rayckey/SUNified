@@ -45,7 +45,21 @@ def main(argv=None):
     evaluate.add_argument("--output", required=True)
     evaluate.add_argument("--device", default="cuda:0")
     evaluate.add_argument("--adapter", default="kuafu.sim2real.dp3.isaac_adapter:create_adapter")
+    monitor = commands.add_parser("wework-monitor", help="View Wework cameras and the cropped Franka-base point cloud")
+    monitor.add_argument("--camera-host", required=True, help="Host serving the Envora camera streams")
+    monitor.add_argument("--task", choices=("right-can", "pen-cup"), default="right-can", help="Simulation spawn overlay")
+    monitor.add_argument("--zed-serial", help="Select the registered overhead ZED")
+    monitor.add_argument("--d405-serial", help="Select the wrist D405")
+    monitor.add_argument("--port", type=int, default=8765)
+    monitor.add_argument("--enable-home", action="store_true", help="Enable the manual Home and Stop controls")
+    monitor.add_argument("--robot-ip", help="Franka controller address for Home")
+    monitor.add_argument("--arm-urdf", help="Controller-exported URDF defining the seven joint limits for Home")
+    monitor.add_argument("--gripper-host", help="Robotiq TCP gateway, defaults to the camera host")
     args = parser.parse_args(argv)
+    if args.command == "wework-monitor":
+        from .wework_monitor import serve
+        serve(args)
+        return
     roots = configure(args.kuafu2real_root, args.dp3_root)
     # Baseline YAML uses the same environment variable as Kuafu2Real's checkout.
     import os

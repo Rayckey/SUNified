@@ -67,6 +67,7 @@ delight = [
     "accelerate>=1,<2",
     "safetensors>=0.4.3,<1",
 ]
+wework = ["numpy>=1.24,<3", "scipy>=1.10,<2", "Pillow>=10,<13"]
 stage-dp3 = [
     "torch>=2.4,<2.8",
     "torchvision>=0.19,<0.23",
@@ -246,6 +247,9 @@ kuafu-assets = "kuafu.asset_generation.cli:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
+
+[tool.setuptools.package-data]
+"kuafu.sim2real.dp3" = ["wework_monitor.html", "wework_rig.json"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

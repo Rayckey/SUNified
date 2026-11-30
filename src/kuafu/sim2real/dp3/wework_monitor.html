@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Wework Deployment · Kuafu</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #101518; --panel: #192024; --inset: #11191d; --line: #344045;
+      --text: #eff5f4; --muted: #abb9bb; --dim: #84969b; --teal: #9ae8cb;
+      --sans: "Inter", "Roboto", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", "SFMono-Regular", "DejaVu Sans Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 1rem/1.45 var(--sans); }
+    [hidden] { display: none !important; }
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled, select:disabled { cursor: default; }
+    button:focus-visible, select:focus-visible, canvas:focus-visible {
+      outline: 2px solid var(--teal); outline-offset: 3px;
+    }
+    .top { background: #171e21; border-bottom: 1px solid var(--line); }
+    .top-inner, main { width: min(100%, 1630px); margin: auto; padding-inline: clamp(1rem, 3.25vw, 3.4rem); }
+    .top-inner { min-height: 3.7rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand, .hardware, .heading, .heading-details, .actions, .panel-title, .cloud-tools,
+    .panel-meta, .range, .view-details { display: flex; align-items: center; }
+    .brand { gap: .72rem; font-weight: 740; letter-spacing: -.04em; font-size: 1.24rem; }
+    .brand-mark { width: 1.5rem; height: 1.5rem; position: relative; display: inline-block; }
+    .brand-mark::before, .brand-mark::after, .brand-mark i {
+      content: ""; display: block; position: absolute; width: .42rem; height: 1.36rem;
+      top: .07rem; background: var(--teal); border-radius: .05rem; transform: skew(-15deg);
+    }
+    .brand-mark i { left: .17rem; }
+    .brand-mark::before { left: .77rem; top: .08rem; height: .75rem; transform: skew(-36deg); }
+    .brand-mark::after { left: .8rem; top: .69rem; height: .73rem; transform: skew(26deg); }
+    .brand-context { border-left: 1px solid #465358; padding-left: .83rem; margin-left: .12rem;
+                     color: var(--muted); font: .84rem var(--mono); letter-spacing: 0; }
+    .hardware { gap: .65rem; color: var(--muted); font-size: .88rem; }
+    .hardware code { padding: .22rem .47rem; border: 1px solid var(--line); border-radius: .3rem;
+                     color: #d3dddf; background: #131a1d; font: .83rem var(--mono); }
+    main { padding-block: 1.65rem 2rem; }
+    .heading { justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.12rem; }
+    h1, h2, p, figure, dl, dd { margin: 0; }
+    h1 { font-size: clamp(1.65rem, 2.6vw, 2.35rem); line-height: 1.12; letter-spacing: -.055em; font-weight: 640; }
+    .heading-details { flex-wrap: wrap; gap: .6rem; }
+    .state, .motion { font-size: .87rem; font-weight: 580; border-radius: .35rem; padding: .34rem .62rem; }
+    .state { background: #253033; color: #d3dfdf; display: inline-flex; gap: .43rem; align-items: center; }
+    .state::before { content: ""; width: .48rem; height: .48rem; border-radius: 50%; background: #95a7ab; }
+    .state[data-state="error"]::before { background: #ff9791; }
+    .motion { border: 1px solid #465154; color: #c6d1d2; }
+    .motion[data-enabled="true"] { border-color: #a16c4b; color: #ffd0a0; background: #38291f; }
+    .toolbar { background: var(--panel); border: 1px solid var(--line); border-radius: .65rem; }
+    .toolbar-main { display: flex; align-items: end; flex-wrap: wrap; gap: .9rem 1.1rem; padding: .88rem 1.03rem; }
+    .field { min-width: 10rem; flex: 1 1 12rem; max-width: 19rem; }
+    .field label { display: block; margin-bottom: .28rem; font-size: .87rem; color: var(--muted); }
+    .select-wrap { position: relative; }
+    .select-wrap::after { content: ""; position: absolute; right: .82rem; top: calc(50% - .25rem);
+      height: .42rem; width: .42rem; border: solid #b5c5c6; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+      pointer-events: none; }
+    select { appearance: none; width: 100%; height: 2.55rem; padding-inline: .72rem 2rem; border: 1px solid #47565b;
+             border-radius: .35rem; color: var(--text); background: #111a1e; }
+    select:disabled { color: #98aaad; opacity: .82; }
+    .actions { gap: .48rem; margin-left: auto; flex-wrap: wrap; }
+    .action { min-height: 2.55rem; border: 1px solid #536168; border-radius: .35rem; padding: .4rem .95rem;
+              display: inline-flex; align-items: center; justify-content: center; gap: .52rem;
+              background: #242e33; color: var(--text); font-weight: 625; font-size: .94rem; }
+    .action:not(:disabled):hover, .view-btn:not(:disabled):hover { filter: brightness(1.14); }
+    .action:active:not(:disabled), .view-btn:active:not(:disabled) { transform: translateY(1px); }
+    #stop { background: #36272a; color: #ffc1bc; border-color: #785053; }
+    .stop-icon { width: .57rem; height: .57rem; background: currentColor; border-radius: .04rem; }
+    .home-icon { position: relative; width: .63rem; height: .43rem; margin-top: .2rem;
+      border: solid currentColor; border-width: 0 1.5px 1.5px; }
+    .home-icon::before { content: ""; position: absolute; width: .46rem; height: .46rem; top: -.24rem;
+      left: 50%; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: translateX(-50%) rotate(-45deg); }
+    .notice { color: #c3cfd1; background: #161f23; border-top: 1px solid #303c41; padding: .58rem 1.03rem;
+              border-radius: 0 0 .65rem .65rem; font-size: .9rem; overflow-wrap: anywhere; }
+    .notice[data-error="true"] { color: #ffb7af; }
+    .workspace { margin-top: 1rem; display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(17rem, .85fr); gap: 1rem; }
+    .panel { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: .65rem; overflow: hidden; }
+    .panel-title { padding: .74rem .94rem; gap: .58rem; border-bottom: 1px solid #303c41; justify-content: space-between; }
+    h2 { font-size: 1rem; font-weight: 630; letter-spacing: -.021em; }
+    .panel-meta { color: var(--muted); font: .76rem var(--mono); gap: .5rem; }
+    .cloud-panel { display: flex; flex-direction: column; }
+    .cloud-stage { flex: 1; position: relative; min-height: 18rem; background: #10191d; }
+    #cloud { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none;
+             cursor: grab; outline-offset: -3px; }
+    #cloud:active { cursor: grabbing; }
+    #cloud-empty { align-content: end; justify-items: start; padding: 1rem; }
+    #spawn-label { position: absolute; pointer-events: none; white-space: nowrap; padding: .17rem .43rem;
+                   border: 1px solid #ffc567; border-radius: .25rem; background: #30230e;
+                   color: #ffe4ac; font: 650 .77rem/1.3 var(--sans); }
+    #spawn-count { display: block; font-size: .7rem; font-weight: 450; color: #f4d8a5; }
+    .cloud-tools { position: absolute; top: .78rem; right: .78rem; gap: .33rem; }
+    .view-btn { height: 2.1rem; min-width: 2.1rem; border: 1px solid #45575c; border-radius: .32rem;
+                background: #172328f0; color: #d5e3e3; font: 1.1rem/1 var(--sans); }
+    #fit, #top-view { font-size: .85rem; padding-inline: .62rem; }
+    #top-view[aria-pressed="true"] { color: var(--teal); border-color: #659c8b; }
+    .cloud-caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .9rem;
+                     padding: .6rem .88rem; color: var(--muted); border-top: 1px solid #303c41; font-size: .81rem; }
+    .range { gap: .4rem; font-family: var(--mono); font-size: .72rem; }
+    .spawn-key { display: inline-flex; align-items: center; gap: .4rem; color: #ffd58e; cursor: pointer; }
+    .spawn-key input { accent-color: #ffc567; margin: 0; }
+    .spawn-controls { display: flex; align-items: center; gap: .65rem; }
+    #fit-spawn { background: #30291d; border: 1px solid #81673a; border-radius: .3rem;
+                 color: #ffe4ac; padding: .27rem .55rem; font: 600 .78rem var(--sans); }
+    #fit-spawn:disabled { opacity: .55; }
+    #spawn-bounds { font-size: .75rem; }
+    #overhead-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .ramp { width: 2.8rem; height: .36rem; border-radius: .15rem;
+            background: linear-gradient(90deg,#649acf,#6ecbb5,#b4d78d,#f2b76b); }
+    .cameras { display: grid; gap: 1rem; align-content: start; }
+    .camera-stage { position: relative; width: 100%; aspect-ratio: 2.36 / 1; background: #10171a; }
+    .camera-stage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .empty { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: .61rem;
+             color: #9daeb3; font-size: .87rem; text-align: center; padding: .7rem; pointer-events: none; }
+    .camera-glyph { width: 1.6rem; height: 1.03rem; border: 1.5px solid #647980; border-radius: .19rem; position: relative; }
+    .camera-glyph::after { content: ""; position: absolute; width: .48rem; height: .48rem; border: 1.5px solid #728990;
+                           border-radius: 50%; top: .12rem; left: .43rem; }
+    .telemetry { display: grid; grid-template-columns: repeat(auto-fit,minmax(7rem,1fr)); margin-top: 1rem; padding: .92rem .32rem; }
+    .telemetry div { padding: 0 1rem; border-left: 1px solid #334045; }
+    .telemetry div:first-child { border: 0; }
+    dt { color: var(--muted); font-size: .85rem; margin-bottom: .18rem; }
+    dd { color: #e9f4f2; font: 1.05rem/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+    .sr { clip-path: inset(50%); position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+    @media (min-width: 1500px) { .camera-stage { aspect-ratio: 2.55/1; } }
+    @media (max-width: 880px) {
+      .workspace { grid-template-columns: minmax(0,1.3fr) minmax(14rem,.85fr); gap: .75rem; }
+      .cameras { gap: .75rem; } .camera-stage { aspect-ratio: 1.9/1; }
+      .toolbar-main { gap: .75rem; } .actions { margin-left: 0; }
+      .cloud-caption { align-items: flex-start; } .field { min-width: 9rem; }
+    }
+    @media (max-width: 690px) {
+      .hardware { font-size: .79rem; gap: .4rem; } .hardware code { font-size: .75rem; }
+      .brand-context { font-size: .74rem; } .heading { align-items: flex-start; } main { padding-top: 1.2rem; }
+      .toolbar-main { padding: .78rem; } .field { min-width: 0; max-width: none; flex: 1 1 40%; }
+      .actions { flex: 1 1 100%; } .action { flex: 1; }
+      .workspace { grid-template-columns: 1fr; } .cloud-stage { min-height: clamp(15rem, 55vw, 22rem); }
+      .cameras { grid-template-columns: 1fr 1fr; } .camera-stage { aspect-ratio: 1.55/1; }
+      .cameras .panel-title { flex-wrap: wrap; gap: .15rem .45rem; padding: .6rem .7rem; }
+      .telemetry { grid-template-columns: repeat(3,minmax(0,1fr)); row-gap: .85rem; }
+      .telemetry div { padding: 0 .72rem; } .telemetry div:nth-child(4) { border-left: 0; }
+    }
+    @media (max-width: 405px) {
+      .actions:has(#home:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; }
+      .hardware .model { display: none; } .heading-details { gap: .34rem; }
+      .cameras .panel-meta { font-size: .7rem; } .action { padding-inline: .48rem; } .empty { font-size: .8rem; }
+      .cloud-caption { font-size: .75rem; } .telemetry { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .telemetry div:nth-child(4) { border-left: 1px solid #334045; }
+      .telemetry div:nth-child(odd) { border-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top"><div class="top-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span>Kuafu<span class="brand-context">Live rig</span></div>
+    <div class="hardware"><span class="model">Franka FR3v2</span><code id="robot-ip" hidden></code></div>
+  </div></header>
+  <main>
+    <div class="heading">
+      <h1>Wework deployment</h1>
+      <div class="heading-details"><span class="state" id="state" role="status">Connecting</span><span class="motion" id="motion">Motion status pending</span></div>
+    </div>
+    <section class="toolbar" aria-label="Deployment controls">
+      <div class="toolbar-main">
+        <div class="field"><label for="task">Spawn zone</label><div class="select-wrap"><select id="task" disabled>
+          <option value="pen-cup">Pen cup</option><option value="right-can">Right can</option>
+        </select></div></div>
+        <div class="actions" aria-label="Deployment controls">
+          <button type="button" id="stop" class="action" hidden disabled><span class="stop-icon" aria-hidden="true"></span>Stop</button>
+          <button type="button" id="home" class="action" title="Return the arm to the simulation start pose, then fully open the Robotiq gripper." hidden disabled><span class="home-icon" aria-hidden="true"></span><span id="home-label">Home</span></button>
+        </div>
+      </div>
+      <div class="notice" id="notice" role="status" aria-live="polite">Connecting to the deployment service…</div>
+    </section>
+    <div class="workspace">
+      <section class="panel cloud-panel" aria-labelledby="cloud-title">
+        <div class="panel-title"><h2 id="cloud-title">Point cloud</h2><span class="panel-meta" id="points">— points</span></div>
+        <div class="cloud-stage">
+          <canvas id="cloud" tabindex="0" aria-label="Point cloud in the Franka base coordinate frame" aria-describedby="cloud-help"></canvas>
+          <span id="spawn-label" hidden>Simulation spawn zone<span id="spawn-count"></span></span>
+          <div class="empty" id="cloud-empty">Waiting for point cloud</div>
+          <div class="cloud-tools" aria-label="Point-cloud view controls">
+            <button type="button" class="view-btn" id="top-view" aria-pressed="false" title="Look down on the XY plane">Top view</button>
+            <button type="button" class="view-btn" id="out" aria-label="Zoom out" title="Zoom out">−</button>
+            <button type="button" class="view-btn" id="in" aria-label="Zoom in" title="Zoom in">+</button>
+            <button type="button" class="view-btn" id="fit" title="Reset the view around the robot base">Reset view</button>
+          </div>
+        </div>
+        <div class="cloud-caption">
+          <div class="spawn-controls">
+            <label class="spawn-key"><input type="checkbox" id="show-spawn" aria-controls="cloud overhead-overlay" checked>Show spawn zone</label>
+            <button type="button" id="fit-spawn" aria-controls="cloud" disabled>Fit spawn zone</button>
+          </div>
+          <span id="spawn-bounds"></span>
+          <span class="range" id="range" hidden></span>
+        </div>
+        <span id="cloud-help" class="sr">The amber square marks the simulation spawn zone. Measured points inside its XY bounds have amber rims. Use the arrow keys to orbit, plus or minus to zoom and Home to reset.</span>
+      </section>
+      <div class="cameras">
+        <figure class="panel"><figcaption class="panel-title"><h2>Overhead camera</h2><span class="panel-meta" id="overhead-camera-meta">ZED 2i</span></figcaption>
+          <div class="camera-stage"><img hidden id="overhead-img" alt="Overhead camera frame">
+            <canvas id="overhead-overlay" aria-label="Simulation spawn footprint on the overhead camera"></canvas>
+            <div class="empty" id="overhead-empty"><i class="camera-glyph" aria-hidden="true"></i><span>Waiting for camera</span></div>
+          </div>
+        </figure>
+        <figure class="panel"><figcaption class="panel-title"><h2>Wrist camera</h2><span class="panel-meta" id="wrist-camera-meta">D405</span></figcaption>
+          <div class="camera-stage"><img hidden id="wrist-img" alt="Wrist camera frame">
+            <div class="empty" id="wrist-empty"><i class="camera-glyph" aria-hidden="true"></i><span>Waiting for camera</span></div>
+          </div>
+        </figure>
+      </div>
+    </div>
+    <dl class="panel telemetry" id="jaw-telemetry" hidden aria-label="Gripper feedback">
+      <div><dt>Measured jaw opening at Home</dt><dd id="jaw">—</dd></div>
+    </dl>
+  </main>
+  <script>
+    "use strict";
+    const el = id => document.getElementById(id);
+    const number = new Intl.NumberFormat(undefined, {maximumFractionDigits: 1});
+    const numeric = value => Number.isFinite(value) ? number.format(value) : "—";
+    function setText(node, value) { if (node.textContent !== value) node.textContent = value; }
+
+    const canvas = el("cloud"), ctx = canvas.getContext("2d");
+    let points = new Float32Array(), pointColors = null, yaw, pitch, zoom;
+    let spawn = null, spawnUV = null, workspace = null, depthSource = "", overlayKey = "";
+    let paintFrame = 0, drag = null;
+    let framing = new URLSearchParams(location.search).get("view")==="spawn" ? "spawn" : "workspace";
+    const layer = document.createElement("canvas"), layerCtx = layer.getContext("2d");
+    let pixels, depthBuffer;
+    const stops = [[100,154,207],[110,203,181],[180,215,141],[242,183,107]];
+    const colors = Array.from({length: 48}, (_, i) => {
+      const pos = i * 3 / 47, j = Math.min(2, Math.floor(pos)), t = pos - j;
+      return stops[j].map((v,k) => Math.round(v + t * (stops[j+1][k] - v)));
+    });
+    function requestPaint() { if (!paintFrame) paintFrame = requestAnimationFrame(paint); }
+    function frameTop(xBounds,yBounds) {
+      const w=canvas.clientWidth, h=canvas.clientHeight;
+      if (!w || !h) return;
+      const extent=bounds=>Math.max(Math.abs(bounds[0]),Math.abs(bounds[1]));
+      const scale=Math.min((w/2-18)/extent(xBounds),(h/2-32)/extent(yBounds));
+      zoom=Math.max(.22,Math.min(12,scale/Math.min(w/2.15,h/2.15)));
+      topView();
+    }
+    function resizeView() {
+      if (framing==="spawn" && spawn) frameTop(...spawn.bounds_xy);
+      else if (framing==="workspace" && workspace) frameTop(workspace.x,workspace.y);
+      else requestPaint();
+    }
+    function fit() { framing="workspace"; resizeView(); }
+    function fitSpawn() {
+      if (!spawn) return;
+      el("show-spawn").checked=true;
+      framing="spawn"; resizeView(); paintOverhead();
+    }
+    zoom=1; topView();
+    function setPoints(xyz, rgb=null) {
+      points = xyz; pointColors = rgb;
+      el("cloud-empty").hidden = !!points.length; el("range").hidden = !points.length;
+      if (workspace) {
+        const bounds = pair => pair.map(numeric).join(" to ");
+        setText(el("range"), depthSource + " · X " + bounds(workspace.x) + " · Y " + bounds(workspace.y)
+          + " · Z " + bounds([workspace.min_z,workspace.max_z]) + " m");
+      }
+      requestPaint();
+    }
+    function footprintPath(context, corners) {
+      context.beginPath(); context.moveTo(...corners[0]);
+      for (const corner of corners.slice(1,4)) context.lineTo(...corner);
+      context.closePath();
+    }
+    function drawSpawn(context, corners, split, cloud=false) {
+      context.save();
+      footprintPath(context,corners);
+      if (!cloud) { context.fillStyle="rgba(255,185,66,.13)"; context.fill(); }
+      context.lineJoin="round"; context.strokeStyle="rgba(44,29,9,.90)"; context.lineWidth=cloud?6:4; context.stroke();
+      context.strokeStyle="#ffc567"; context.lineWidth=cloud?3:2; context.stroke();
+      if (split) {
+        context.setLineDash([5,4]); context.lineWidth=1.6; context.beginPath();
+        context.moveTo(...corners[4]); context.lineTo(...corners[5]); context.stroke();
+      }
+      context.restore();
+    }
+    function spawnVertices(project) {
+      const [[x0,x1],[y0,y1]]=spawn.bounds_xy, mid=spawn.split_y ?? (y0+y1)/2;
+      const floor=(x,y)=>project(x,y,spawn.z).slice(0,2);
+      return [floor(x0,y0),floor(x1,y0),floor(x1,y1),floor(x0,y1),floor(x0,mid),floor(x1,mid)];
+    }
+    function drawCloudSpawn(vertices,w,h,count) {
+      drawSpawn(ctx,vertices,spawn.split_y!==null,true);
+      ctx.save();
+      const corners=vertices.slice(0,4);
+      const xs=corners.map(p=>p[0]), ys=corners.map(p=>p[1]);
+      const left=Math.min(...xs), right=Math.max(...xs), top=Math.min(...ys), bottom=Math.max(...ys);
+      if (left<w && right>0 && top<h && bottom>0) {
+        const label=el("spawn-label");
+        setText(el("spawn-count"),points.length ? numeric(count)+" measured points inside" : "Waiting for depth");
+        label.hidden=false;
+        const lw=label.offsetWidth, lh=label.offsetHeight;
+        const beside=left>=lw+16, below=bottom+lh+8<=h;
+        const anchor=beside ? corners[xs.indexOf(left)] : corners[ys.indexOf(below?bottom:top)];
+        const u=Math.max(4,Math.min(w-lw-4,beside ? left-lw-12 : (left+right-lw)/2));
+        const v=Math.max(4,Math.min(h-lh-4,beside ? bottom-lh : below ? bottom+7 : top-lh-7));
+        label.style.left=u+"px"; label.style.top=v+"px";
+        ctx.beginPath(); ctx.moveTo(...anchor);
+        ctx.lineTo(Math.max(u,Math.min(u+lw,anchor[0])),Math.max(v,Math.min(v+lh,anchor[1])));
+        ctx.strokeStyle="#ffc567"; ctx.lineWidth=1.25; ctx.stroke();
+      } else {
+        el("spawn-label").hidden=true;
+      }
+      ctx.restore();
+    }
+    function paintOverhead() {
+      const mark=el("overhead-overlay"), img=el("overhead-img"), w=mark.clientWidth, h=mark.clientHeight;
+      const dpr=Math.min(devicePixelRatio||1,2);
+      if (mark.width!==Math.round(w*dpr) || mark.height!==Math.round(h*dpr)) {
+        mark.width=Math.round(w*dpr); mark.height=Math.round(h*dpr);
+      }
+      const context=mark.getContext("2d"); context.setTransform(dpr,0,0,dpr,0,0); context.clearRect(0,0,w,h);
+      if (!spawn || !spawnUV || !el("show-spawn").checked || img.hidden || !img.naturalWidth) return;
+      const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight), iw=img.naturalWidth*scale, ih=img.naturalHeight*scale;
+      context.save(); context.beginPath(); context.rect((w-iw)/2,(h-ih)/2,iw,ih); context.clip();
+      drawSpawn(context,spawnUV.map(([u,v])=>[(w-iw)/2+u*iw,(h-ih)/2+v*ih]),spawn.split_y!==null);
+      context.restore();
+    }
+    function drawCloud(w,h,scale,sy,cy,sp,cp,zone) {
+      let count=0;
+      if (!points.length) return count;
+      if (!pixels || layer.width!==w || layer.height!==h) {
+        layer.width=w; layer.height=h; pixels=layerCtx.createImageData(w,h); depthBuffer=new Float32Array(w*h);
+      }
+      const rgba=pixels.data; rgba.fill(0); depthBuffer.fill(-Infinity);
+      const radius=Math.min(4,Math.max(1,Math.round(scale*.008)));
+      for (let i=0;i<points.length;i+=3) {
+        const x=points[i], y=points[i+1], z=points[i+2], along=cy*x+sy*y;
+        const inside=zone && x>=zone[0][0] && x<=zone[0][1] && y>=zone[1][0] && y<=zone[1][1];
+        if (inside) count++;
+        const u=Math.round(w/2+(-sy*x+cy*y)*scale), v=Math.round(h/2-(-sp*along+cp*z)*scale);
+        if (u<0 || u>=w || v<0 || v>=h) continue;
+        const d=cp*along+sp*z, palette=colors[Math.round(47*Math.max(0,Math.min(1,z)))];
+        const r=pointColors?pointColors[i]:palette[0], g=pointColors?pointColors[i+1]:palette[1],
+              b=pointColors?pointColors[i+2]:palette[2];
+        const outer=inside ? radius+1 : radius;
+        for (let yy=Math.max(0,v-outer);yy<=Math.min(h-1,v+outer);yy++) {
+          for (let xx=Math.max(0,u-outer);xx<=Math.min(w-1,u+outer);xx++) {
+            const index=yy*w+xx;
+            if (Math.abs(xx-u)>radius || Math.abs(yy-v)>radius) {
+              // Paint the zone rim only where it cannot cover a measured point's color.
+              if (depthBuffer[index]===-Infinity) {
+                rgba[4*index]=232; rgba[4*index+1]=171; rgba[4*index+2]=76; rgba[4*index+3]=255;
+              }
+              continue;
+            }
+            if (d<depthBuffer[index]) continue;
+            depthBuffer[index]=d;
+            rgba[4*index]=r; rgba[4*index+1]=g; rgba[4*index+2]=b; rgba[4*index+3]=255;
+          }
+        }
+      }
+      layerCtx.putImageData(pixels,0,0);
+      ctx.imageSmoothingEnabled=false; ctx.drawImage(layer,0,0,w,h);
+      return count;
+    }
+    function paint() {
+      paintFrame = 0;
+      if (!ctx) return;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const width = Math.round(w*dpr), height = Math.round(h*dpr);
+      if (canvas.width !== width || canvas.height !== height) { canvas.width=width; canvas.height=height; }
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.fillStyle="#10191d"; ctx.fillRect(0,0,w,h);
+      const showSpawn=spawn && el("show-spawn").checked;
+      if (!showSpawn) el("spawn-label").hidden=true;
+      if (!points.length && !spawn) return;
+      const sy=Math.sin(yaw), cy=Math.cos(yaw), sp=Math.sin(pitch), cp=Math.cos(pitch);
+      const scale = Math.min(w/2.15,h/(pitch===Math.PI/2?2.15:1.55))*zoom;
+      const project = (x,y,z) => {
+        const along=cy*x+sy*y;
+        return [w/2+(-sy*x+cy*y)*scale, h/2-(-sp*along+cp*z)*scale, cp*along+sp*z];
+      };
+      function line(a,b) { ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); }
+      if (workspace) {
+        const [x0,x1]=workspace.x, [y0,y1]=workspace.y, spacing=.25;
+        ctx.strokeStyle="#2e4045"; ctx.lineWidth=.8; ctx.beginPath();
+        for (let x=Math.ceil(x0/spacing)*spacing; x<=x1; x+=spacing) {
+          line(project(x,y0,0),project(x,y1,0));
+        }
+        for (let y=Math.ceil(y0/spacing)*spacing; y<=y1; y+=spacing) {
+          line(project(x0,y,0),project(x1,y,0));
+        }
+        ctx.stroke();
+        ctx.strokeStyle="#536a70"; ctx.beginPath();
+        const corners=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+        corners.forEach(([x,y],i) => {
+          const [u,v]=project(x,y,0);
+          if (i===0) ctx.moveTo(u,v); else ctx.lineTo(u,v);
+        });
+        ctx.closePath(); ctx.stroke();
+      }
+      const vertices=showSpawn ? spawnVertices(project) : null;
+      if (vertices) {
+        footprintPath(ctx,vertices);
+        ctx.fillStyle="rgba(255,185,66,.16)"; ctx.fill();
+      }
+      const count=drawCloud(w,h,scale,sy,cy,sp,cp,showSpawn ? spawn.bounds_xy : null);
+      if (vertices) drawCloudSpawn(vertices,w,h,count);
+      const origin=project(0,0,0);
+      ctx.font="11px monospace"; ctx.lineWidth=1.6;
+      for (const [x,y,z,label,color] of [[.25,0,0,"X","#e3a18d"],[0,.25,0,"Y","#94ceb1"],[0,0,.25,"Z","#94bbdf"]]) {
+        const end=project(x,y,z);
+        ctx.strokeStyle=color; ctx.beginPath(); line(origin,end); ctx.stroke();
+        ctx.fillStyle=color; ctx.fillText(label,end[0]+3,end[1]-3);
+      }
+      ctx.beginPath(); ctx.arc(origin[0],origin[1],3,0,2*Math.PI); ctx.fillStyle="#f3f7f5"; ctx.fill();
+      const label="Base (0, 0, 0)";
+      ctx.lineWidth=3; ctx.strokeStyle="#10191d"; ctx.strokeText(label,origin[0]-ctx.measureText(label).width-7,origin[1]+15);
+      ctx.fillText(label,origin[0]-ctx.measureText(label).width-7,origin[1]+15);
+    }
+    function changeZoom(factor) { framing=null; zoom=Math.max(.22,Math.min(12,zoom*factor)); requestPaint(); }
+    function orbit(dx,dy) {
+      framing=null;
+      yaw-=dx; pitch=Math.max(-1.38,Math.min(Math.PI/2,pitch+dy));
+      el("top-view").setAttribute("aria-pressed","false"); requestPaint();
+    }
+    canvas.addEventListener("pointerdown", e => {
+      if ((!points.length && !spawn) || e.button!==0 || drag) return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY}; canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", e => {
+      if (!drag || e.pointerId!==drag.id) return;
+      orbit((e.clientX-drag.x)*.009,(e.clientY-drag.y)*.008);
+      drag.x=e.clientX; drag.y=e.clientY;
+    });
+    canvas.addEventListener("lostpointercapture", () => { drag=null; });
+    canvas.addEventListener("wheel", e => {
+      if (!points.length && !spawn) return;
+      e.preventDefault();
+      const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1);
+      changeZoom(Math.exp(-Math.max(-300,Math.min(300,delta))*.002));
+    }, {passive:false});
+    canvas.addEventListener("keydown", e => {
+      if (!points.length && !spawn) return;
+      switch (e.key) {
+        case "ArrowLeft": orbit(-.12,0); break; case "ArrowRight": orbit(.12,0); break;
+        case "ArrowUp": orbit(0,.1); break; case "ArrowDown": orbit(0,-.1); break;
+        case "+": case "=": changeZoom(1.2); break; case "-": changeZoom(1/1.2); break;
+        case "Home": fit(); break; default: return;
+      }
+      e.preventDefault();
+    });
+    el("in").onclick=() => changeZoom(1.25); el("out").onclick=() => changeZoom(.8); el("fit").onclick=fit;
+    function topView() { yaw=-Math.PI/2; pitch=Math.PI/2; el("top-view").setAttribute("aria-pressed","true"); requestPaint(); }
+    el("top-view").onclick=() => { framing=null; topView(); };
+    el("fit-spawn").onclick=fitSpawn;
+    el("show-spawn").onchange=() => { requestPaint(); paintOverhead(); };
+    el("overhead-img").addEventListener("load",paintOverhead);
+    new ResizeObserver(resizeView).observe(canvas);
+    new ResizeObserver(paintOverhead).observe(el("overhead-overlay"));
+
+    const slots=Object.fromEntries(["overhead","wrist","cloud"].map(k => [k,{last:null,request:null,url:null}]));
+    let latest=null, sourceKey=null, epoch=0, pending=null, online=false, commandError="";
+    const stateLabels={ready:"Ready",homing:"Homing",homed:"Home reached",stopped:"Stopped",error:"Error"};
+    function clearSlot(name, message) {
+      const slot=slots[name]; slot.request?.abort(); slot.request=null; slot.last=null;
+      if (name==="cloud") {
+        if (points.length) setPoints(new Float32Array());
+        setText(el("cloud-empty"),message); el("cloud-empty").hidden=false;
+      } else {
+        const img=el(name+"-img"); img.hidden=true; if (img.hasAttribute("src")) img.removeAttribute("src");
+        if (slot.url) URL.revokeObjectURL(slot.url); slot.url=null;
+        const label=el(name+"-empty"); label.hidden=false; setText(label.querySelector("span"),message);
+        if (name==="overhead") paintOverhead();
+      }
+    }
+    function clearMedia(message) { for (const name of Object.keys(slots)) clearSlot(name,message); }
+    async function refreshMedia(name,view,available,version=view) {
+      const slot=slots[name], camera=name!=="cloud";
+      if (!available) {
+        const msg=camera?"Camera unavailable":"Waiting for robot-base point cloud";
+        clearSlot(name,msg); return;
+      }
+      if (slot.request || (slot.last!==null && slot.last===version)) return;
+      const req=new AbortController(); slot.request=req;
+      const expected=sourceKey, active=() => slot.request===req && sourceKey===expected;
+      let objectUrl=null;
+      try {
+        const path=camera ? "/camera/"+name+".jpg" : "/api/cloud.bin";
+        const res=await fetch(path+"?v="+encodeURIComponent(view),{cache:"no-store",signal:req.signal});
+        if (!res.ok) throw new Error("Frame unavailable");
+        if (camera) {
+          objectUrl=URL.createObjectURL(await res.blob());
+          const picture=new Image(); picture.src=objectUrl; await picture.decode();
+          if (!active()) return;
+          const img=el(name+"-img"), oldUrl=slot.url;
+          img.src=objectUrl; img.hidden=false; el(name+"-empty").hidden=true;
+          slot.url=objectUrl; objectUrl=null;
+          if (oldUrl) URL.revokeObjectURL(oldUrl);
+        } else {
+          const packet=await res.arrayBuffer();
+          if (!active()) return;
+          const count=new DataView(packet).getUint32(0,true), colorsAt=4+12*count;
+          if (packet.byteLength!==colorsAt && packet.byteLength!==colorsAt+3*count) throw new Error("Incomplete cloud");
+          setPoints(new Float32Array(packet,4,3*count),packet.byteLength>colorsAt ? new Uint8Array(packet,colorsAt) : null);
+          if (!points.length) setText(el("cloud-empty"),"Empty point cloud");
+        }
+        slot.last=version;
+      } catch (error) {
+        if (active() && error.name!=="AbortError") clearSlot(name,camera?"Camera frame unavailable":"Cloud frame unavailable");
+      } finally {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        if (slot.request===req) slot.request=null;
+      }
+    }
+    function controls() {
+      const s=latest || {};
+      el("home").hidden=el("stop").hidden=!s.motion_enabled;
+      el("home").disabled=!online || !!pending || !s.can_home;
+      el("stop").disabled=!online || pending==="stop" || !(s.can_stop || pending==="home");
+      el("task").disabled=!online || !!pending;
+    }
+    function applyStatus(s) {
+      if (!s || !stateLabels[s.state]) throw new Error("Invalid status from the deployment service");
+      latest=s; online=true;
+      const key="live";
+      if (sourceKey!==key) { clearMedia("Waiting for frame"); sourceKey=key; }
+      depthSource=s.depth_source || "";
+      const annotation=JSON.stringify([s.spawn_area,s.overhead_spawn_uv,s.workspace]);
+      if (annotation!==overlayKey) {
+        spawn=s.spawn_area; spawnUV=s.overhead_spawn_uv; workspace=s.workspace; overlayKey=annotation;
+        el("fit-spawn").disabled=!spawn;
+        if (spawn) {
+          const [[x0,x1],[y0,y1]]=spawn.bounds_xy;
+          setText(el("spawn-bounds"),"X "+x0.toFixed(2)+" to "+x1.toFixed(2)+" · Y "+y0.toFixed(2)+" to "+y1.toFixed(2)+" m");
+          el("spawn-bounds").title=spawn.split_y===null ? "The can can spawn anywhere in the square." :
+            "The pen and holder spawn on opposite sides of the dashed line, at least 15 cm apart.";
+        }
+        resizeView(); paintOverhead();
+      }
+      el("task").value=s.task;
+      setText(el("state"),stateLabels[s.state]); el("state").dataset.state=s.state;
+      setText(el("motion"),s.motion_enabled?"Manual Home enabled":"Camera view");
+      el("motion").dataset.enabled=String(s.motion_enabled);
+      setText(el("home-label"),"Home · "+s.home_speed_factor+"×");
+      for (const [name,model] of [["overhead","ZED 2i"],["wrist","D405"]]) {
+        const hz=s.depth_rates_hz?.[name];
+        setText(el(name+"-camera-meta"),Number.isFinite(hz)?model+" · depth "+hz.toFixed(1)+" Hz":model);
+      }
+      el("robot-ip").hidden=!s.robot_ip;
+      if (s.robot_ip) setText(el("robot-ip"),s.robot_ip);
+      setText(el("notice"),commandError || s.message);
+      el("notice").dataset.error=String(!!commandError || s.state==="error");
+      setText(el("points"),numeric(s.point_count)+" points"+(s.cloud_frame?" · "+s.cloud_frame:""));
+      el("jaw-telemetry").hidden=!Number.isFinite(s.gripper_openness);
+      setText(el("jaw"),Number.isFinite(s.gripper_openness)?(100*s.gripper_openness).toFixed(1)+"%":"—");
+      controls();
+      for (const name of Object.keys(slots))
+        refreshMedia(name,s.view_id,!!s[name+"_available"],name==="cloud" ? s.cloud_id : s.view_id);
+    }
+    async function request(path,options={}) {
+      const response=await fetch(path,{cache:"no-store",...options});
+      const data=await response.json();
+      if (!response.ok || data.error) throw new Error(String(data.error || response.statusText));
+      return data.status && typeof data.status==="object" ? data.status : data;
+    }
+    function markOffline() {
+      if (online || sourceKey!==null) clearMedia("Service disconnected");
+      online=false; latest=null; sourceKey=null; controls();
+      el("state").dataset.state="error"; setText(el("state"),"Disconnected");
+      setText(el("motion"),"Motion status unknown"); el("motion").dataset.enabled="false";
+      setText(el("overhead-camera-meta"),"ZED 2i"); setText(el("wrist-camera-meta"),"D405");
+      el("jaw-telemetry").hidden=true;
+      setText(el("notice"),"Deployment service unavailable. Reconnecting…"); el("notice").dataset.error="true";
+      setText(el("points"),"— points");
+    }
+    let pollTimer=null, pollRequest=null;
+    function schedulePoll(delay) { clearTimeout(pollTimer); pollTimer=setTimeout(poll,delay); }
+    async function poll() {
+      if (pollRequest || pending) return;
+      const ticket=epoch, req=new AbortController();
+      pollRequest=req; const timeout=setTimeout(() => req.abort(),4500);
+      try {
+        const s=await request("/api/status",{signal:req.signal});
+        if (ticket===epoch) applyStatus(s);
+      } catch {
+        if (ticket===epoch) markOffline();
+      } finally {
+        clearTimeout(timeout); if (pollRequest===req) pollRequest=null;
+        if (ticket===epoch && !pending) schedulePoll(!online?1250:latest?.state==="homing"?180:500);
+      }
+    }
+    async function send(action,body={}) {
+      if (pending && action!=="stop") return;
+      if (latest && action!=="stop") body={...body,revision:latest.revision};
+      const ticket=++epoch; pending=action; commandError="";
+      clearTimeout(pollTimer); pollRequest?.abort(); pollRequest=null;
+      controls();
+      const req=new AbortController(), timeout=setTimeout(() => req.abort(),30000);
+      try {
+        let s=await request("/api/"+action,{method:"POST",headers:{"Content-Type":"application/json"},
+                                           body:JSON.stringify(body),signal:req.signal});
+        if (ticket!==epoch) return;
+        if (!s.state) s=await request("/api/status",{signal:req.signal});
+        if (ticket===epoch) applyStatus(s);
+      } catch (error) {
+        if (ticket===epoch) {
+          commandError=error.name==="AbortError"?"Command timed out. Refreshing deployment status…":error.message;
+          setText(el("notice"),commandError); el("notice").dataset.error="true";
+        }
+      } finally {
+        clearTimeout(timeout);
+        if (ticket===epoch) { pending=null; controls(); schedulePoll(0); }
+      }
+    }
+    for (const action of ["stop","home"]) el(action).onclick=() => send(action);
+    el("task").onchange=() => send("config",{task:el("task").value});
+    setPoints([]); poll();
+  </script>
+</body>
+</html>
